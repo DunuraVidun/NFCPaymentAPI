@@ -1,6 +1,13 @@
+using NFCPaymentAPI.DataAccess;
+using NFCPaymentAPI.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+builder.Services.AddScoped<ConductorRepository>();
+builder.Services.AddScoped<ConductorService>();
+
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

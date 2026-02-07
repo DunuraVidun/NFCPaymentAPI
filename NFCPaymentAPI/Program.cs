@@ -9,9 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<ILoginRepository, AuthRepository>();
 builder.Services.AddScoped<IFareCalculateRepository, FareCalculateRepository>();
+builder.Services.AddScoped<IRegisterPassengerRepository, RegisterPassengerRepository>();
+builder.Services.AddScoped<RegisterPassengerService>();
 builder.Services.AddScoped<FareCalculateService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddAutoMapper(typeof(AuthMapper));
+builder.Services.AddAutoMapper(typeof(RegisterPassengerMapper));
 
 
 builder.Services.AddControllers();

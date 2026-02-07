@@ -28,8 +28,8 @@ namespace NFCPaymentAPI.DataAccess
             FROM [User]
             WHERE Username=@u AND Password=@p", conn);
 
-            cmd.Parameters.AddWithValue("@u", username);
-            cmd.Parameters.AddWithValue("@p", password);
+            cmd.Parameters.Add("@u", SqlDbType.NVarChar, 50).Value = username;
+            cmd.Parameters.Add("@p", SqlDbType.NVarChar, 255).Value = password;
 
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
@@ -53,7 +53,7 @@ namespace NFCPaymentAPI.DataAccess
             JOIN Wallet w ON p.UserID=w.UserID
             WHERE p.UserID=@id", conn);
 
-            cmd.Parameters.AddWithValue("@id", userId);
+            cmd.Parameters.Add("@id", SqlDbType.Int).Value= userId;
             using var r = cmd.ExecuteReader();
 
             if (!r.Read()) return null; 

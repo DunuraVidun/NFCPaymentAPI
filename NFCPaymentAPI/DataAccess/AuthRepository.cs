@@ -100,7 +100,7 @@ namespace NFCPaymentAPI.DataAccess
             conn.Open();
 
             var cmd = new SqlCommand(
-                "SELECT CompanyName FROM Owner WHERE UserID=@id", conn);
+            "SELECT CompanyName FROM Owner WHERE UserID=@id", conn);
 
             cmd.Parameters.Add("@id", SqlDbType.Int).Value = userId;
 

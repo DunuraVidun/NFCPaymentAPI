@@ -25,7 +25,7 @@ namespace NFCPaymentAPI.Controllers
 
             var result = _service.Login(dto.Username, dto.Password);
             if (result == null)
-                return StatusCode(403, new { message = "Account exists but profile data is missing." });
+                return NotFound(new { message = "Account exists but profile data is missing." });
 
             return Ok(result);
         }

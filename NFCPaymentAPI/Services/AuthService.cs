@@ -25,9 +25,10 @@ namespace NFCPaymentAPI.Services
             var user = _repo.ValidateUser(username, password);
             if (user == null) return null;
 
+            // Depending on the user's role, build the appropriate response DTO
             return user.Role switch
             {
-                "Passenger" => BuildPassenger(user),
+                "Passenger" => BuildPassenger(user), 
                 "Conductor" => BuildConductor(user),
                 "Owner" => BuildOwner(user),
                 _ => null

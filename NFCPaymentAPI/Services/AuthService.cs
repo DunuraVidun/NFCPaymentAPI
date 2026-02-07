@@ -18,17 +18,20 @@ namespace NFCPaymentAPI.Services
 
         public UserEntity? ValidateUser(string username, string password)
         {
-            return _repo.ValidateUser(username, password);
-        }
-        public object? Login(string username, string password)
-        {
-            var user = _repo.ValidateUser(username, password);
+            var user = _repo.ValidateUser(username);
+
             if (user == null) return null;
 
-            // Depending on the user's role, build the appropriate response DTO
+            bool isValid = BCrypt.Net.BCrypt.Verify(password, user.Password);
+
+            return isValid ? user : null;
+        }
+
+        public object? Login(UserEntity user)
+        {
             return user.Role switch
             {
-                "Passenger" => BuildPassenger(user), 
+                "Passenger" => BuildPassenger(user),
                 "Conductor" => BuildConductor(user),
                 "Owner" => BuildOwner(user),
                 _ => null

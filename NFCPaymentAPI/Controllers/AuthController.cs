@@ -23,12 +23,11 @@ namespace NFCPaymentAPI.Controllers
             if (user == null)
                 return Unauthorized(new { message = "Invalid credentials." });
 
-            var result = _service.Login(dto.Username, dto.Password);
+            var result = _service.Login(user);
             if (result == null)
                 return NotFound(new { message = "Account exists but profile data is missing." });
 
             return Ok(result);
         }
-
     }
 }

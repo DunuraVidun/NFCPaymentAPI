@@ -18,27 +18,28 @@ namespace NFCPaymentAPI.DataAccess
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
 
-        public UserEntity? ValidateUser(string username, string password)
+        public UserEntity? ValidateUser(string username)
         {
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
 
             var cmd = new SqlCommand(@"
-            SELECT UserID, Role, Name
+            SELECT UserID, Role, Name, Password
             FROM [User]
-            WHERE Username=@u AND Password=@p", conn);
+            WHERE Username=@u", conn);
 
             cmd.Parameters.Add("@u", SqlDbType.NVarChar, 50).Value = username;
-            cmd.Parameters.Add("@p", SqlDbType.NVarChar, 255).Value = password;
 
             using var r = cmd.ExecuteReader();
+
             if (!r.Read()) return null;
 
             return new UserEntity
             {
                 UserID = r.GetInt32(0),
                 Role = r.GetString(1),
-                Name = r.GetString(2)
+                Name = r.GetString(2),
+                Password = r.GetString(3)
             };
         }
 

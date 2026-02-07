@@ -42,10 +42,7 @@ namespace NFCPaymentAPI.DataAccess
             return cmd.ExecuteScalar() != null;
         }
 
-        public PassengerEntity RegisterPassenger(
-            UserEntity user,
-            string nic,
-            string cardUid)
+        public PassengerEntity RegisterPassenger(UserEntity user,string nic,string cardUid)
         {
             using var conn = new SqlConnection(_connectionString);
             conn.Open();

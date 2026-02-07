@@ -42,7 +42,7 @@ namespace NFCPaymentAPI.DataAccess
             };
         }
 
-        public PassengerEntity GetPassengerData(int userId)
+        public PassengerEntity? GetPassengerData(int userId)
         {
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
@@ -60,12 +60,13 @@ namespace NFCPaymentAPI.DataAccess
 
             return new PassengerEntity
             {
+
                 NIC = r.GetString(0),
                 WalletBalance = r.GetDecimal(1)
             };
         }
 
-        public ConductorEntity GetConductorData(int userId)
+        public ConductorEntity? GetConductorData(int userId)
         {
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
@@ -94,7 +95,7 @@ namespace NFCPaymentAPI.DataAccess
             };
         }
 
-        public OwnerEntity GetOwnerData(int userId)
+        public OwnerEntity? GetOwnerData(int userId)
         {
             using var conn = new SqlConnection(_connectionString);
             conn.Open();

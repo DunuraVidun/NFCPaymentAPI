@@ -38,10 +38,10 @@ namespace NFCPaymentAPI.Services
         private PassengerLoginResponseDTO BuildPassenger(UserEntity user)
         {
             var entity = _repo.GetPassengerData(user.UserID);
+
+            if (entity == null) return null;
+
             var dto = _mapper.Map<PassengerLoginResponseDTO>(entity);
-
-            if (dto == null) return null;
-
 
             dto.UserID = user.UserID;
             dto.Name = user.Name;

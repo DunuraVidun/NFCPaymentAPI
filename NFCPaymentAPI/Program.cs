@@ -5,14 +5,17 @@ using NFCPaymentAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// Dependency Injection
 builder.Services.AddScoped<ILoginRepository, AuthRepository>();
 builder.Services.AddScoped<IFareCalculateRepository, FareCalculateRepository>();
 builder.Services.AddScoped<IRegisterPassengerRepository, RegisterPassengerRepository>();
+builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+
+builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<RegisterPassengerService>();
 builder.Services.AddScoped<FareCalculateService>();
 builder.Services.AddScoped<AuthService>();
+
 builder.Services.AddAutoMapper(typeof(AuthMapper));
 builder.Services.AddAutoMapper(typeof(RegisterPassengerMapper));
 

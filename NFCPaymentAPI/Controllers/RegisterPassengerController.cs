@@ -5,7 +5,7 @@ using NFCPaymentAPI.Services;
 
 namespace NFCPaymentAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/registerPassenger")]
     [ApiController]
     public class RegisterPassengerController : ControllerBase
     {
@@ -16,7 +16,7 @@ namespace NFCPaymentAPI.Controllers
             _service = service;
         }
 
-        [HttpPost("registerPassenger")]
+        [HttpPost]
         public IActionResult RegisterPassengers(RegisterPassengerRequestDTO dto)
         {
             try

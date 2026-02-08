@@ -15,7 +15,7 @@ namespace NFCPaymentAPI.Controllers
             _service = service;
         }
 
-        [HttpPost("fare")]
+        [HttpPost]
         public IActionResult CalculateFare(CalculateFareRequestDTO dto)
         {
             var result = _service.CalculateFare(dto);

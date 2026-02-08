@@ -1,0 +1,20 @@
+﻿using Microsoft.Data.SqlClient;
+using NFCPaymentAPI.Models.Entities;
+
+public interface ITransactionRepository
+{
+    NFCCardEntity GetCard(string uid);
+
+    WalletEntity GetWalletByUser(int userId, SqlConnection conn, SqlTransaction tx);
+    WalletEntity GetOwnerWalletByBus(int busId, SqlConnection conn, SqlTransaction tx);
+
+    (int orderFrom, int orderTo)? GetStopOrders(int fromStopId, int toStopId, int routeId, SqlConnection conn, SqlTransaction tx);
+
+    int InsertRide(RideEntity ride, SqlConnection conn, SqlTransaction tx);
+    void InsertTransaction(TransactionEntity transaction, SqlConnection conn, SqlTransaction tx);
+    void UpdateWalletBalance(int walletId, decimal newBalance, SqlConnection conn, SqlTransaction tx);
+
+    string GetCompanyNameByBus(int busId, SqlConnection conn, SqlTransaction tx);
+    string GetFromStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx);
+    string GetToStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx);
+}

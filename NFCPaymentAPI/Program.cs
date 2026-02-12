@@ -11,7 +11,9 @@ builder.Services.AddScoped<IFareCalculateRepository, FareCalculateRepository>();
 builder.Services.AddScoped<IRegisterPassengerRepository, RegisterPassengerRepository>();
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<IRouteDataRepository, RouteDataRepository > ();
+builder.Services.AddScoped<IRevenueReportRepository, RevenueReportRepository>();
 
+builder.Services.AddScoped<RevenueReportService>();
 builder.Services.AddScoped<RouteDataService>();
 builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<RegisterPassengerService>();

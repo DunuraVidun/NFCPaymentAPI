@@ -23,7 +23,7 @@ namespace NFCPaymentAPI.DataAccess
                     FROM [User]
                     WHERE Username=@u", conn);
 
-            cmd.Parameters.Add("@u", System.Data.SqlDbType.NVarChar, 100).Value = username;
+            cmd.Parameters.Add("@u", SqlDbType.NVarChar, 100).Value = username;
             return cmd.ExecuteScalar() != null;
         }
 

@@ -4,5 +4,8 @@
     {
         public int RouteID { get; set; }
         public string RouteName { get; set; }
+
+        public ICollection<StopEntity> Stops { get; set; } = new List<StopEntity>();
+
     }
 }

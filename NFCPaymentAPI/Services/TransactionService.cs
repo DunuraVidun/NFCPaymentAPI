@@ -19,7 +19,7 @@ namespace NFCPaymentAPI.Services
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
 
-        public PassengerTicketDTO ProcessTransaction(TransactionRequestDTO dto)
+        public String ProcessTransaction(TransactionRequestDTO dto)
         {
             var card = _repository.GetCard(dto.UID);
 
@@ -115,21 +115,9 @@ namespace NFCPaymentAPI.Services
                     ownerWallet.Balance + fare,
                     conn, tx);
 
-                // Ticket generation details
-                var companyName = _repository.GetCompanyNameByBus(dto.BusID, conn, tx);
-                var fromStopName = _repository.GetFromStopName(dto.FromStopID, dto.RouteID, conn, tx);
-                var toStopName = _repository.GetToStopName(dto.ToStopID, dto.RouteID, conn, tx);
-
                 tx.Commit(); 
 
-                return new PassengerTicketDTO
-                {
-                    CompanyName = companyName,
-                    FromStop = fromStopName,
-                    ToStop = toStopName,
-                    Fare = fare,
-                    DateTime = DateTime.Now
-                };
+                return "Payment successful.";
             }
             catch
             {

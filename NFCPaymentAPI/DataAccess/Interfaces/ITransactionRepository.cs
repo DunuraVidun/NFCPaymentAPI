@@ -13,8 +13,4 @@ public interface ITransactionRepository
     int InsertRide(RideEntity ride, SqlConnection conn, SqlTransaction tx);
     void InsertTransaction(TransactionEntity transaction, SqlConnection conn, SqlTransaction tx);
     void UpdateWalletBalance(int walletId, decimal newBalance, SqlConnection conn, SqlTransaction tx);
-
-    string GetCompanyNameByBus(int busId, SqlConnection conn, SqlTransaction tx);
-    string GetFromStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx);
-    string GetToStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx);
 }

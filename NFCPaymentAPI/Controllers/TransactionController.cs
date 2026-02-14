@@ -22,12 +22,21 @@ namespace NFCPaymentAPI.Controllers
         {
             try
             {
-                var result = _service.ProcessTransaction(dto);
-                return Ok(result);
+                _service.ProcessTransaction(dto);
+
+                return Ok(new
+                {
+                    status = "SUCCESS",
+                    message = "Payment completed successfully."
+                });
             }
             catch (BusinessValidationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new
+                {
+                    status = "FAILED",
+                    message = ex.Message
+                });
             }
             catch (Exception)
             {

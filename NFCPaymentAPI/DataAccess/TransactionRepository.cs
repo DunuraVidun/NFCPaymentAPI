@@ -149,47 +149,5 @@ namespace NFCPaymentAPI.DataAccess
 
             cmd.ExecuteNonQuery();
         }
-
-        public string GetCompanyNameByBus(
-            int busId, SqlConnection conn, SqlTransaction tx)
-        {
-            using var cmd = new SqlCommand(@"
-                SELECT o.CompanyName
-                FROM Bus b
-                JOIN Owner o ON b.UserID = o.UserID
-                WHERE b.BusID = @id",
-                conn, tx);
-
-            cmd.Parameters.Add("@id", SqlDbType.Int).Value = busId;
-            return (string)cmd.ExecuteScalar();
-        }
-
-        public string GetFromStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx)
-        {
-            using var cmd = new SqlCommand(@"
-                SELECT StopName
-                FROM Stops
-                WHERE StopID = @id AND RouteID = @route",
-                conn, tx);
-
-            cmd.Parameters.Add("@id", SqlDbType.Int).Value = stopId;
-            cmd.Parameters.Add("@route", SqlDbType.Int).Value = routeId;
-
-            return (string)cmd.ExecuteScalar();
-        }
-
-        public string GetToStopName(int stopId, int routeId, SqlConnection conn, SqlTransaction tx)
-        {
-            using var cmd = new SqlCommand(@"
-                SELECT StopName
-                FROM Stops
-                WHERE StopID = @id AND RouteID = @route",
-                conn, tx);
-
-            cmd.Parameters.Add("@id", SqlDbType.Int).Value = stopId;
-            cmd.Parameters.Add("@route", SqlDbType.Int).Value = routeId;
-
-            return (string)cmd.ExecuteScalar();
-        }
     }
 }

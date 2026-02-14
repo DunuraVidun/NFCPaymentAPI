@@ -43,8 +43,10 @@ namespace NFCPaymentAPI.DataAccess
             }
 
             // Get monthly revenue
-            using (var cmd = new SqlCommand(
-                "SELECT RevenueYear, RevenueMonth, TotalRides, TotalRevenue FROM vw_MonthlyRevenue WHERE OwnerID = @ownerId", conn))
+            using (var cmd = new SqlCommand(@"
+                    SELECT RevenueYear, RevenueMonth, TotalRides, TotalRevenue 
+                    FROM vw_MonthlyRevenue 
+                    WHERE OwnerID = @ownerId", conn))
             {
                 cmd.Parameters.Add("@ownerId", SqlDbType.Int).Value = ownerId;
 
@@ -63,8 +65,10 @@ namespace NFCPaymentAPI.DataAccess
             }
 
             // Get yearly revenue
-            using (var cmd = new SqlCommand(
-                "SELECT RevenueYear, TotalRides, TotalRevenue FROM vw_YearlyRevenue WHERE OwnerID = @ownerId", conn))
+            using (var cmd = new SqlCommand(@"
+                    SELECT RevenueYear, TotalRides, TotalRevenue 
+                    FROM vw_YearlyRevenue 
+                    WHERE OwnerID = @ownerId", conn))
             {
                 cmd.Parameters.Add("@ownerId", SqlDbType.Int).Value = ownerId;
 

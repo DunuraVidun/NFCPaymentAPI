@@ -8,9 +8,9 @@ namespace NFCPaymentAPI.Controllers
     [ApiController]
     public class RevenueReportController : ControllerBase
     {
-        private readonly RevenueReportService _service;
+        private readonly ReportService _service;
 
-        public RevenueReportController(RevenueReportService service)
+        public RevenueReportController(ReportService service)
         {
             _service = service;
         }

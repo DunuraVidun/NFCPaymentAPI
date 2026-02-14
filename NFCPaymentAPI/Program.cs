@@ -10,9 +10,9 @@ builder.Services.AddScoped<ILoginRepository, AuthRepository>();
 builder.Services.AddScoped<IRegisterPassengerRepository, RegisterPassengerRepository>();
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<IRouteDataRepository, RouteDataRepository > ();
-builder.Services.AddScoped<IRevenueReportRepository, RevenueReportRepository>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
 
-builder.Services.AddScoped<RevenueReportService>();
+builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<RouteDataService>();
 builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<RegisterPassengerService>();

@@ -1,15 +1,16 @@
 ﻿using Microsoft.Data.SqlClient;
 using NFCPaymentAPI.DataAccess.Interfaces;
+using NFCPaymentAPI.Models.Report;
 using NFCPaymentAPI.Models.RevenueReport;
 using System.Data;
 
 namespace NFCPaymentAPI.DataAccess
 {
-    public class RevenueReportRepository : IRevenueReportRepository
+    public class ReportRepository : IReportRepository
     {
         private readonly string _connectionString;
 
-        public RevenueReportRepository(IConfiguration configuration)
+        public ReportRepository(IConfiguration configuration)
         {
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
@@ -85,6 +86,43 @@ namespace NFCPaymentAPI.DataAccess
                 reader.Close();
             }
             return report;
+        }
+
+        public List<TripDetailsDTO> GetTripsByUser(int userId)
+        {
+            var trips = new List<TripDetailsDTO>();
+
+            using var conn = new SqlConnection(_connectionString);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"
+                    SELECT *
+                    FROM vw_TripDetails
+                    WHERE UID IN (
+                        SELECT UID FROM NFCCard WHERE UserID = @userId
+                    )
+                    ORDER BY TripDateTime DESC", conn);
+
+            cmd.Parameters.Add("@userId", SqlDbType.Int).Value = userId;
+
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+            {
+                trips.Add(new TripDetailsDTO
+                {
+                    UID = reader.GetString(0),
+                    TripDateTime = reader.GetDateTime(1),
+                    RouteName = reader.GetString(2),
+                    Boarding = reader.GetString(3),
+                    Destination = reader.GetString(4),
+                    Fare = reader.GetDecimal(5),
+                    Status = reader.GetString(6),
+                    NumberPlate = reader.GetString(7)
+                });
+            }
+
+            return trips;
         }
     }
 }

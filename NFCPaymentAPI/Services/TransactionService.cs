@@ -126,5 +126,11 @@ namespace NFCPaymentAPI.Services
             }
         }
 
+        public TicketDTO? GetLatestTicketByUser(int userId)
+        {
+            return _repository.GetTicketByUser(userId);
+        }
+
+
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.SqlClient;
 using NFCPaymentAPI.Models.Entities;
+using NFCPaymentAPI.Models.Transaction;
 
 public interface ITransactionRepository
 {
@@ -13,4 +14,7 @@ public interface ITransactionRepository
     int InsertRide(RideEntity ride, SqlConnection conn, SqlTransaction tx);
     void InsertTransaction(TransactionEntity transaction, SqlConnection conn, SqlTransaction tx);
     void UpdateWalletBalance(int walletId, decimal newBalance, SqlConnection conn, SqlTransaction tx);
+
+    TicketDTO? GetTicketByUser(int userId);
+
 }

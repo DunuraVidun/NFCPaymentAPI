@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using NFCPaymentAPI.DataAccess.Interfaces;
 using NFCPaymentAPI.Models.Entities;
+using NFCPaymentAPI.Models.Transaction;
 using System.Data;
 
 namespace NFCPaymentAPI.DataAccess
@@ -148,6 +149,37 @@ namespace NFCPaymentAPI.DataAccess
             cmd.Parameters.Add("@id", SqlDbType.Int).Value = walletId;
 
             cmd.ExecuteNonQuery();
+        }
+
+        public TicketDTO? GetTicketByUser(int userId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"
+                    SELECT TOP 1 
+                            CompanyName, RouteName, FromStop, ToStop, Fare, DateTime, Status
+                    FROM vw_ViewTicket
+                    WHERE UserID = @userId
+                    ORDER BY DateTime DESC", conn);
+
+            cmd.Parameters.Add("@userId", SqlDbType.Int).Value = userId;
+
+            using var reader = cmd.ExecuteReader();
+
+            if (!reader.Read())
+                return null;
+
+            return new TicketDTO
+            {
+                CompanyName = reader.GetString(0),
+                RouteName = reader.GetString(1),
+                FromStop = reader.GetString(2),
+                ToStop = reader.GetString(3),
+                Fare = reader.GetDecimal(4),
+                DateTime = reader.GetDateTime(5),
+                Status = reader.GetString(6)
+            };
         }
     }
 }

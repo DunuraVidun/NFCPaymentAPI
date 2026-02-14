@@ -37,6 +37,36 @@ namespace NFCPaymentAPI.DataAccess
             };
         }
 
+        public bool IsBusAssignedToRoute(int busId, int routeId, SqlConnection conn, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(@"
+                    SELECT 1
+                    FROM Bus
+                    WHERE BusID = @busid AND RouteID = @routeid",
+                            conn, tx);
+
+            cmd.Parameters.Add("@busid", SqlDbType.Int).Value = busId;
+            cmd.Parameters.Add("@routeid", SqlDbType.Int).Value = routeId;
+
+            return cmd.ExecuteScalar() != null;
+        }
+
+
+        public bool IsConductorAssignedToBus(int conductorUserId, int busId, SqlConnection conn, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(@"
+                    SELECT 1
+                    FROM BusConductor
+                    WHERE UserID = @uid AND BusID = @busid",
+                            conn, tx);
+
+            cmd.Parameters.Add("@uid", SqlDbType.Int).Value = conductorUserId;
+            cmd.Parameters.Add("@busid", SqlDbType.Int).Value = busId;
+
+            return cmd.ExecuteScalar() != null;
+        }
+
+
         public WalletEntity GetWalletByUser(
             int userId, SqlConnection conn, SqlTransaction tx)
         {

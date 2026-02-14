@@ -21,6 +21,10 @@ namespace NFCPaymentAPI.Services
 
         public String ProcessTransaction(TransactionRequestDTO dto)
         {
+
+            if (dto.FromStopID == dto.ToStopID)
+                throw new BusinessValidationException("Boarding and destination stops cannot be the same.");
+
             var card = _repository.GetCard(dto.UID);
 
             // Validate card existence and status
@@ -42,14 +46,21 @@ namespace NFCPaymentAPI.Services
 
             try
             {
+                //Bus assigned to route validation
+                if (!_repository.IsBusAssignedToRoute(dto.BusID, dto.RouteID, conn, tx))
+                    throw new BusinessValidationException("The bus is not assigned to this route.");
+
+                // Conductor assigned to bus validation
+                if (!_repository.IsConductorAssignedToBus(dto.ConductorUserID, dto.BusID, conn, tx))
+                    throw new BusinessValidationException("Conductor is not assigned to this bus.");
+
+                // Stop validation
                 var orders = _repository.GetStopOrders(dto.FromStopID, dto.ToStopID, dto.RouteID, conn, tx);
 
-                // Validate that both stops are on the same route and get their order
-                if (orders == null) 
-                {
+                if (orders == null)
                     throw new BusinessValidationException("Invalid route or stop selection.");
-                }
 
+                // Calculate distance and fare
                 var distance = Math.Abs(orders.Value.orderTo - orders.Value.orderFrom);
 
                 decimal fare = distance * 40m;
@@ -61,21 +72,22 @@ namespace NFCPaymentAPI.Services
                 }
 
                 var passengerWallet =_repository.GetWalletByUser(card.UserID, conn, tx);
-                var ownerWallet =_repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
-                
+
                 // Check if the passenger has a wallet
                 if (passengerWallet == null)
                 {
                     throw new BusinessValidationException("Passenger wallet not found.");
                 }
 
+                var ownerWallet =_repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
+                
                 // Check if the bus owner has a wallet
                 if (ownerWallet == null)
                 {
                     throw new BusinessValidationException("Bus owner wallet not found.");
                 }
 
-                // Validate sufficient balance
+                // Validate sufficient balance in passenger wallet
                 if (passengerWallet.Balance < fare) 
                 {
                     throw new BusinessValidationException("Insufficient balance.");

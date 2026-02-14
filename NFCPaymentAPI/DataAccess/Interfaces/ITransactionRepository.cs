@@ -8,6 +8,8 @@ public interface ITransactionRepository
 
     WalletEntity GetWalletByUser(int userId, SqlConnection conn, SqlTransaction tx);
     WalletEntity GetOwnerWalletByBus(int busId, SqlConnection conn, SqlTransaction tx);
+    bool IsConductorAssignedToBus(int conductorUserId, int busId, SqlConnection conn, SqlTransaction tx);
+    bool IsBusAssignedToRoute(int busId, int routeId, SqlConnection conn, SqlTransaction tx);
 
     (int orderFrom, int orderTo)? GetStopOrders(int fromStopId, int toStopId, int routeId, SqlConnection conn, SqlTransaction tx);
 

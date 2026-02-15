@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using NFCPaymentAPI.Models.Transaction;
+using NFCPaymentAPI.Models.Topup;
 using NFCPaymentAPI.Services;
 
 namespace NFCPaymentAPI.Controllers
@@ -15,27 +15,21 @@ namespace NFCPaymentAPI.Controllers
             _service = service;
         }
 
-        [HttpPost]
-        public IActionResult TopUp(TopUpRequestDTO dto)
+        // Create PaymentIntent
+        [HttpPost("create-intent")]
+        public IActionResult CreateIntent(CreateTopupIntentDTO dto)
         {
-            try
-            {
-                var result = _service.ProcessTopUp(dto.UserId, dto.Amount);
+            var result = _service.CreatePaymentIntent(dto.Amount);
+            return Ok(result);
+        }
 
-                return Ok(new
-                {
-                    status = "SUCCESS",
-                    message = result
-                });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new
-                {
-                    status = "FAILED",
-                    message = ex.Message
-                });
-            }
+        // Confirm & update wallet
+        [HttpPost("confirm")]
+        public async Task<IActionResult> ConfirmTopUp(int userId, string paymentIntentId, decimal amount)
+        {
+            var result = await _service.ConfirmTopUp(userId, paymentIntentId, amount);
+
+            return Ok(result);
         }
     }
 }

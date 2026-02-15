@@ -227,8 +227,7 @@ namespace NFCPaymentAPI.DataAccess
             return (int)cmd.ExecuteScalar();
         }
 
-        public void InsertTopupLink(int userId, int walletId, int transactionId,
-                            SqlConnection conn, SqlTransaction tx)
+        public void InsertTopupLink(int userId, int walletId, int transactionId, SqlConnection conn, SqlTransaction tx)
         {
             using var cmd = new SqlCommand(@"
                     INSERT INTO Topup (PassengerUserID, WalletID, TransactionID)

@@ -1,7 +1,6 @@
 ﻿using Microsoft.Data.SqlClient;
-using NFCPaymentAPI.DataAccess.Interfaces;
+using NFCPaymentAPI.Models.Topup;
 using Stripe;
-using System.Data;
 
 namespace NFCPaymentAPI.Services
 {
@@ -10,36 +9,49 @@ namespace NFCPaymentAPI.Services
         private readonly ITransactionRepository _repository;
         private readonly string _connectionString;
 
-        public WalletTopupService(
-            ITransactionRepository repository,
-            IConfiguration configuration)
+        public WalletTopupService(ITransactionRepository repository, IConfiguration configuration)
         {
             _repository = repository;
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
 
-        public string ProcessTopUp(int userId, decimal amount)
+        //Create PaymentIntent
+        public PaymentIntentResponseDTO CreatePaymentIntent(decimal amount)
         {
-            // 1️⃣ Create Stripe PaymentIntent (Test Mode)
             var options = new PaymentIntentCreateOptions
             {
-                Amount = (long)(amount * 100), // cents
-                Currency = "usd",
-                PaymentMethodTypes = new List<string> { "card" },
+                Amount = (long)(amount * 100),
+                Currency = "usd", 
+                PaymentMethodTypes = new List<string> { "card" }
             };
 
-            var paymentIntentService = new PaymentIntentService();
-            var paymentIntent = paymentIntentService.Create(options);
+            var service = new PaymentIntentService();
+            var intent = service.Create(options);
 
-            if (paymentIntent.Status != "requires_payment_method" &&
-                paymentIntent.Status != "requires_confirmation")
+            return new PaymentIntentResponseDTO
             {
-                throw new Exception("Stripe payment creation failed.");
+                ClientSecret = intent.ClientSecret,
+                PaymentIntentId = intent.Id
+            };
+        }
+
+        // Confirm payment & update wallet
+        public async Task<object> ConfirmTopUp(int userId, string paymentIntentId, decimal amount)
+        {
+            var service = new PaymentIntentService();
+            var intent = await service.GetAsync(paymentIntentId);
+
+            if (intent.Status != "succeeded")
+            {
+                return new
+                {
+                    success = false,
+                    message = $"Payment not completed. Current status: {intent.Status}"
+                };
             }
 
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
-
             using var tx = conn.BeginTransaction();
 
             try
@@ -47,22 +59,18 @@ namespace NFCPaymentAPI.Services
                 var wallet = _repository.GetWalletByUser(userId, conn, tx);
 
                 if (wallet == null)
-                    throw new Exception("Wallet not found.");
+                {
+                    tx.Rollback();
+                    return new { success = false, message = "Wallet not found." };
+                }
 
-                //Update wallet balance
                 decimal newBalance = wallet.Balance + amount;
 
-                _repository.UpdateWalletBalance(
-                    wallet.WalletID,
-                    newBalance,
-                    conn,
-                    tx);
+                _repository.UpdateWalletBalance(wallet.WalletID, newBalance, conn, tx);
 
-                //Insert into Transaction table
                 int transactionId =
                     _repository.InsertTopUpTransaction(wallet.WalletID, amount, conn, tx);
 
-                //Insert into Topup ternary table
                 _repository.InsertTopupLink(
                     userId,
                     wallet.WalletID,
@@ -72,13 +80,23 @@ namespace NFCPaymentAPI.Services
 
                 tx.Commit();
 
-                return "Top-up successful (Stripe Test Mode).";
+                return new
+                {
+                    success = true,
+                    message = "Top-up successful"
+                };
             }
-            catch
+            catch (Exception ex)
             {
                 tx.Rollback();
-                throw;
+
+                return new
+                {
+                    success = false,
+                    message = ex.Message
+                };
             }
         }
+
     }
 }

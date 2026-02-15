@@ -211,5 +211,34 @@ namespace NFCPaymentAPI.DataAccess
                 Status = reader.GetString(6)
             };
         }
+
+        public int InsertTopUpTransaction(int walletId, decimal amount, SqlConnection conn, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(@"
+                    INSERT INTO [Transaction]
+                    (FromWallet, ToWallet, Type, Amount, Status, RideID)
+                    OUTPUT INSERTED.TransactionID
+                    VALUES (NULL, @to, 'TOPUP', @amt, 'SUCCESS', NULL)",
+                    conn, tx);
+
+            cmd.Parameters.Add("@to", SqlDbType.Int).Value = walletId;
+            cmd.Parameters.Add("@amt", SqlDbType.Decimal).Value = amount;
+
+            return (int)cmd.ExecuteScalar();
+        }
+
+        public void InsertTopupLink(int userId, int walletId, int transactionId,
+                            SqlConnection conn, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(@"
+                    INSERT INTO Topup (PassengerUserID, WalletID, TransactionID)
+                    VALUES (@uid, @wid, @tid)", conn, tx);
+
+            cmd.Parameters.Add("@uid", SqlDbType.Int).Value = userId;
+            cmd.Parameters.Add("@wid", SqlDbType.Int).Value = walletId;
+            cmd.Parameters.Add("@tid", SqlDbType.Int).Value = transactionId;
+
+            cmd.ExecuteNonQuery();
+        }
     }
 }

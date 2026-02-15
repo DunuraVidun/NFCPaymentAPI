@@ -4,6 +4,7 @@ using NFCPaymentAPI.DataAccess.Interfaces;
 using NFCPaymentAPI.Models.Entities;
 using NFCPaymentAPI.Models.PassengerRegistration;
 using NFCPaymentAPI.Models.Transaction;
+using Stripe;
 
 namespace NFCPaymentAPI.Services
 {
@@ -141,7 +142,6 @@ namespace NFCPaymentAPI.Services
         {
             return _repository.GetTicketByUser(userId);
         }
-
 
     }
 }

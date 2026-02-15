@@ -19,4 +19,8 @@ public interface ITransactionRepository
 
     TicketDTO? GetTicketByUser(int userId);
 
+    int InsertTopUpTransaction(int walletId, decimal amount, SqlConnection conn, SqlTransaction tx);
+
+    void InsertTopupLink(int userId, int walletId, int transactionId, SqlConnection conn, SqlTransaction tx);
+
 }

@@ -2,8 +2,12 @@ using NFCPaymentAPI.DataAccess;
 using NFCPaymentAPI.DataAccess.Interfaces;
 using NFCPaymentAPI.Mappers;
 using NFCPaymentAPI.Services;
+using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Set Stripe API key 
+StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 
 // Dependency Injection
 builder.Services.AddScoped<ILoginRepository, AuthRepository>();
@@ -12,6 +16,7 @@ builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<IRouteDataRepository, RouteDataRepository > ();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
 
+builder.Services.AddScoped<WalletTopupService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<RouteDataService>();
 builder.Services.AddScoped<TransactionService>();

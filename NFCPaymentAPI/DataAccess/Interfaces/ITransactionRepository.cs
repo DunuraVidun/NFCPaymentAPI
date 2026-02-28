@@ -22,5 +22,4 @@ public interface ITransactionRepository
     int InsertTopUpTransaction(int walletId, decimal amount, SqlConnection conn, SqlTransaction tx);
 
     void InsertTopupLink(int userId, int walletId, int transactionId, SqlConnection conn, SqlTransaction tx);
-
 }

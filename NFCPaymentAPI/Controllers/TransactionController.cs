@@ -22,13 +22,8 @@ namespace NFCPaymentAPI.Controllers
         {
             try
             {
-                _service.ProcessTransaction(dto);
-
-                return Ok(new
-                {
-                    status = "SUCCESS",
-                    message = "Payment completed successfully."
-                });
+                var result = _service.ProcessTransaction(dto);
+                return Ok(result);
             }
             catch (BusinessValidationException ex)
             {

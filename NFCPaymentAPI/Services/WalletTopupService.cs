@@ -64,19 +64,19 @@ namespace NFCPaymentAPI.Services
                     return new { success = false, message = "Wallet not found." };
                 }
 
-                decimal newBalance = wallet.Balance + amount;
+                // verify amount matches the one from Stripe (convert from cents to dollars)
+                decimal stripeAmount = intent.Amount / 100m;
 
-                _repository.UpdateWalletBalance(wallet.WalletID, newBalance, conn, tx);
+                if (stripeAmount != amount)
+                {
+                    return new { success = false, message = "Amount mismatch detected." };
+                }
 
-                int transactionId =
-                    _repository.InsertTopUpTransaction(wallet.WalletID, amount, conn, tx);
+                _repository.UpdateWalletBalance(wallet.WalletID, stripeAmount, conn, tx);
 
-                _repository.InsertTopupLink(
-                    userId,
-                    wallet.WalletID,
-                    transactionId,
-                    conn,
-                    tx);
+                int transactionId = _repository.InsertTopUpTransaction(wallet.WalletID, amount, conn, tx);
+
+                _repository.InsertTopupLink(userId,wallet.WalletID,transactionId,conn,tx);
 
                 tx.Commit();
 

@@ -20,7 +20,7 @@ namespace NFCPaymentAPI.DataAccess
             conn.Open();
 
             using var cmd = new SqlCommand(@"
-                SELECT UID, Status, UserID
+                SELECT UID, Status, OfflineTripCount, UserID
                 FROM NFCCard
                 WHERE UID = @uid", conn);
 
@@ -33,7 +33,8 @@ namespace NFCPaymentAPI.DataAccess
             {
                 UID = r.GetString(0),
                 Status = r.GetString(1),
-                UserID = r.GetInt32(2)
+                OfflineTripCount = r.GetInt32(2),
+                UserID = r.GetInt32(3)
             };
         }
 

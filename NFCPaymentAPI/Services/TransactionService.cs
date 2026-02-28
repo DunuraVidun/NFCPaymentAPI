@@ -19,7 +19,7 @@ namespace NFCPaymentAPI.Services
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
 
-        public String ProcessTransaction(TransactionRequestDTO dto)
+        public TransactionResponseDTO ProcessTransaction(TransactionRequestDTO dto)
         {
 
             if (dto.FromStopID == dto.ToStopID)
@@ -121,15 +121,25 @@ namespace NFCPaymentAPI.Services
                     RideID = rideId
                 }, conn, tx);
 
+                decimal newPassengerBalance = passengerWallet.Balance - fare;
+
+
                 // Update owner wallet balance
                 _repository.UpdateWalletBalance(
                     ownerWallet.WalletID,
                     ownerWallet.Balance + fare,
                     conn, tx);
 
-                tx.Commit(); 
+                tx.Commit();
 
-                return "Payment successful.";
+                return new TransactionResponseDTO
+                {
+                    Status = "SUCCESS",
+                    Message = "Payment completed successfully.",
+                    UID = card.UID,
+                    OfflineTripCount = card.OfflineTripCount,
+                    RemainingBalance = newPassengerBalance
+                };
             }
             catch
             {
@@ -142,6 +152,5 @@ namespace NFCPaymentAPI.Services
         {
             return _repository.GetTicketByUser(userId);
         }
-
     }
 }

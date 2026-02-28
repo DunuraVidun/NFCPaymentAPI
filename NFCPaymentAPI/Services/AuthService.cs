@@ -27,14 +27,23 @@ namespace NFCPaymentAPI.Services
             return isValid ? user : null;
         }
 
-        public object? Login(UserEntity user)
+        public LoginResponseDTO? Login(UserEntity user)
         {
-            return user.Role switch
+            object? roleData = user.Role switch
             {
                 "Passenger" => BuildPassenger(user),
                 "Conductor" => BuildConductor(user),
                 "Owner" => BuildOwner(user),
                 _ => null
+            };
+
+            if (roleData == null)
+                return null;
+
+            return new LoginResponseDTO
+            {
+                Role = user.Role,
+                Data = roleData
             };
         }
 

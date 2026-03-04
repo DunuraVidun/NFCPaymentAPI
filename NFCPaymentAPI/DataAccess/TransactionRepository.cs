@@ -172,7 +172,7 @@ namespace NFCPaymentAPI.DataAccess
         {
             using var cmd = new SqlCommand(@"
                 UPDATE Wallet
-                SET Balance = @b
+                SET Balance = Balance + @b
                 WHERE WalletID = @id",
                 conn, tx);
 

@@ -6,6 +6,8 @@ using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.UseUrls("http://0.0.0.0:5012");
+
 // Set Stripe API key 
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 

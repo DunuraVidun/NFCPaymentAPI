@@ -181,7 +181,7 @@ namespace NFCPaymentAPI.DataAccess
 
             cmd.ExecuteNonQuery();
         }
-
+                                
         public TicketDTO? GetTicketByUser(int userId)
         {
             using var conn = new SqlConnection(_connectionString);
@@ -237,6 +237,19 @@ namespace NFCPaymentAPI.DataAccess
             cmd.Parameters.Add("@uid", SqlDbType.Int).Value = userId;
             cmd.Parameters.Add("@wid", SqlDbType.Int).Value = walletId;
             cmd.Parameters.Add("@tid", SqlDbType.Int).Value = transactionId;
+
+            cmd.ExecuteNonQuery();
+        }
+
+        public void UpdateOfflineTripCount(string uid, int count, SqlConnection conn, SqlTransaction tx)
+        {
+            using var cmd = new SqlCommand(@"
+                    UPDATE NFCCard
+                    SET OfflineTripCount = @count
+                    WHERE UID = @uid", conn, tx);
+
+            cmd.Parameters.AddWithValue("@count", count);
+            cmd.Parameters.AddWithValue("@uid", uid);
 
             cmd.ExecuteNonQuery();
         }

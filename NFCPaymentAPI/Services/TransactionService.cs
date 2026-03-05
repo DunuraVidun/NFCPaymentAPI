@@ -1,10 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc.Formatters;
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using NFCPaymentAPI.DataAccess.Interfaces;
 using NFCPaymentAPI.Models.Entities;
 using NFCPaymentAPI.Models.PassengerRegistration;
 using NFCPaymentAPI.Models.Transaction;
-using Stripe;
 
 namespace NFCPaymentAPI.Services
 {
@@ -19,25 +17,19 @@ namespace NFCPaymentAPI.Services
             _connectionString = configuration["ConnectionStrings:SqlServerDB"] ?? "";
         }
 
+        // Online Transaction
         public TransactionResponseDTO ProcessTransaction(TransactionRequestDTO dto)
         {
-
             if (dto.FromStopID == dto.ToStopID)
                 throw new BusinessValidationException("Boarding and destination stops cannot be the same.");
 
             var card = _repository.GetCard(dto.UID);
 
-            // Validate card existence and status
             if (card == null)
-            {
                 throw new BusinessValidationException("The scanned NFC card is not registered.");
-            }
 
-            if (!card.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)) 
-            {
+            if (!card.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
                 throw new BusinessValidationException($"Transaction denied. Card is {card.Status}.");
-
-            }
 
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
@@ -46,55 +38,34 @@ namespace NFCPaymentAPI.Services
 
             try
             {
-                //Bus assigned to route validation
                 if (!_repository.IsBusAssignedToRoute(dto.BusID, dto.RouteID, conn, tx))
                     throw new BusinessValidationException("The bus is not assigned to this route.");
 
-                // Conductor assigned to bus validation
                 if (!_repository.IsConductorAssignedToBus(dto.ConductorUserID, dto.BusID, conn, tx))
                     throw new BusinessValidationException("Conductor is not assigned to this bus.");
 
-                // Stop validation
                 var orders = _repository.GetStopOrders(dto.FromStopID, dto.ToStopID, dto.RouteID, conn, tx);
 
                 if (orders == null)
                     throw new BusinessValidationException("Invalid route or stop selection.");
 
-                // Calculate distance and fare
                 var distance = Math.Abs(orders.Value.orderTo - orders.Value.orderFrom);
-
                 decimal fare = distance * 40m;
 
-                // Validate fare
                 if (dto.Fare != fare)
-                {
                     throw new BusinessValidationException($"Fare discrepancy. Expected: {fare}, Got: {dto.Fare}.");
-                }
 
-                var passengerWallet =_repository.GetWalletByUser(card.UserID, conn, tx);
-
-                // Check if the passenger has a wallet
+                var passengerWallet = _repository.GetWalletByUser(card.UserID, conn, tx);
                 if (passengerWallet == null)
-                {
                     throw new BusinessValidationException("Passenger wallet not found.");
-                }
 
-                var ownerWallet =_repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
-                
-                // Check if the bus owner has a wallet
+                var ownerWallet = _repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
                 if (ownerWallet == null)
-                {
                     throw new BusinessValidationException("Bus owner wallet not found.");
-                }
 
-                // Validate sufficient balance in passenger wallet
-                if (passengerWallet.Balance < fare) 
-                {
+                if (passengerWallet.Balance < fare)
                     throw new BusinessValidationException("Insufficient balance.");
 
-                }
-
-                // Perform the transaction
                 var rideId = _repository.InsertRide(new RideEntity
                 {
                     CardUID = dto.UID,
@@ -106,13 +77,12 @@ namespace NFCPaymentAPI.Services
                     ConductorUserID = dto.ConductorUserID
                 }, conn, tx);
 
-                // Deduct fare from passenger wallet
-                _repository.UpdateWalletBalance(
-                    passengerWallet.WalletID,
-                    passengerWallet.Balance - fare,
-                    conn, tx);
+                // Deduct passenger wallet 
+                _repository.UpdateWalletBalance(passengerWallet.WalletID, -fare, conn, tx);
 
-                // Credit fare to owner wallet
+                // Credit owner wallet 
+                _repository.UpdateWalletBalance(ownerWallet.WalletID, fare, conn, tx);
+
                 _repository.InsertTransaction(new TransactionEntity
                 {
                     FromWalletID = passengerWallet.WalletID,
@@ -120,15 +90,6 @@ namespace NFCPaymentAPI.Services
                     Amount = fare,
                     RideID = rideId
                 }, conn, tx);
-
-                decimal newPassengerBalance = passengerWallet.Balance - fare;
-
-
-                // Update owner wallet balance
-                _repository.UpdateWalletBalance(
-                    ownerWallet.WalletID,
-                    ownerWallet.Balance + fare,
-                    conn, tx);
 
                 tx.Commit();
 
@@ -138,14 +99,141 @@ namespace NFCPaymentAPI.Services
                     Message = "Payment completed successfully.",
                     UID = card.UID,
                     OfflineTripCount = card.OfflineTripCount,
-                    RemainingBalance = newPassengerBalance
+                    RemainingBalance = passengerWallet.Balance - fare
                 };
             }
             catch
             {
-                tx.Rollback(); 
+                tx.Rollback();
                 throw;
             }
+        }
+
+        //Offline Sync
+        public List<OfflineSyncResponseDTO> SyncOfflineTransactions(List<TransactionRequestDTO> transactions)
+        {
+            using var conn = new SqlConnection(_connectionString);
+            conn.Open();
+
+            using var tx = conn.BeginTransaction();
+
+            var responseMap = new Dictionary<string, OfflineSyncResponseDTO>();
+            var otcTracker = new Dictionary<string, int>();
+            var balanceTracker = new Dictionary<string, decimal>();
+
+            try
+            {
+                foreach (var dto in transactions)
+                {
+                    var card = _repository.GetCard(dto.UID);
+
+                    if (dto.FromStopID == dto.ToStopID)
+                        continue;
+
+                    if (card == null || !card.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    // Track lowest OTC
+                    if (!otcTracker.ContainsKey(dto.UID))
+                        otcTracker[dto.UID] = dto.OfflineTripCount ?? card.OfflineTripCount;
+                    else if (dto.OfflineTripCount.HasValue)
+                        otcTracker[dto.UID] = Math.Min(otcTracker[dto.UID], dto.OfflineTripCount.Value);
+
+                    if (!balanceTracker.ContainsKey(dto.UID))
+                    {
+                        var wallet = _repository.GetWalletByUser(card.UserID, conn, tx);
+                        if (wallet == null)
+                            continue;
+
+                        balanceTracker[dto.UID] = wallet.Balance;
+                    }
+
+                    if (!_repository.IsBusAssignedToRoute(dto.BusID, dto.RouteID, conn, tx))
+                        continue;
+
+                    if (!_repository.IsConductorAssignedToBus(dto.ConductorUserID, dto.BusID, conn, tx))
+                        continue;
+
+                    var orders = _repository.GetStopOrders(dto.FromStopID, dto.ToStopID, dto.RouteID, conn, tx);
+                    if (orders == null)
+                        continue;
+
+                    var distance = Math.Abs(orders.Value.orderTo - orders.Value.orderFrom);
+                    decimal expectedFare = distance * 40m;
+
+                    if (dto.Fare != expectedFare)
+                        continue;
+
+                    var ownerWallet = _repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
+                    if (ownerWallet == null)
+                        continue;
+
+                    if (balanceTracker[dto.UID] < expectedFare)
+                        continue;
+
+                    ProcessOfflineTransactionInternal(dto, conn, tx);
+
+                    balanceTracker[dto.UID] -= expectedFare;
+
+                    responseMap[dto.UID] = new OfflineSyncResponseDTO
+                    {
+                        UID = dto.UID,
+                        RemainingBalance = balanceTracker[dto.UID],
+                        OfflineTripCount = otcTracker[dto.UID]
+                    };
+                }
+
+                foreach (var item in otcTracker)
+                {
+                    _repository.UpdateOfflineTripCount(item.Key, item.Value, conn, tx);
+                }
+
+                tx.Commit();
+
+                return responseMap.Values.ToList();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+
+        // INTERNAL OFFLINE PROCESS 
+        private void ProcessOfflineTransactionInternal(TransactionRequestDTO dto, SqlConnection conn, SqlTransaction tx)
+        {
+            var card = _repository.GetCard(dto.UID);
+
+            if (card == null) return;
+
+            var passengerWallet = _repository.GetWalletByUser(card.UserID, conn, tx);
+            var ownerWallet = _repository.GetOwnerWalletByBus(dto.BusID, conn, tx);
+
+            if (passengerWallet == null || ownerWallet == null) return;
+
+            decimal fare = dto.Fare;
+
+            var rideId = _repository.InsertRide(new RideEntity
+            {
+                CardUID = dto.UID,
+                RouteID = dto.RouteID,
+                FromStopID = dto.FromStopID,
+                ToStopID = dto.ToStopID,
+                Fare = fare,
+                BusID = dto.BusID,
+                ConductorUserID = dto.ConductorUserID
+            }, conn, tx);
+
+            _repository.UpdateWalletBalance(passengerWallet.WalletID, -fare, conn, tx);
+            _repository.UpdateWalletBalance(ownerWallet.WalletID, fare, conn, tx);
+
+            _repository.InsertTransaction(new TransactionEntity
+            {
+                FromWalletID = passengerWallet.WalletID,
+                ToWalletID = ownerWallet.WalletID,
+                Amount = fare,
+                RideID = rideId
+            }, conn, tx);
         }
 
         public TicketDTO? GetLatestTicketByUser(int userId)

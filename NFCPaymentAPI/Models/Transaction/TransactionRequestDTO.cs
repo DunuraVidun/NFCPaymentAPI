@@ -9,5 +9,6 @@
         public int BusID { get; set; }
         public int RouteID { get; set; }
         public int ConductorUserID { get; set; }
+        public int? OfflineTripCount { get; set; }
     }
 }

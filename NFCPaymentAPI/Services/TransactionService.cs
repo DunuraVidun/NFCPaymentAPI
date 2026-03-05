@@ -8,6 +8,7 @@ namespace NFCPaymentAPI.Services
 {
     public class TransactionService
     {
+        private const int MAX_OFFLINE_TRIPS = 5;
         private readonly ITransactionRepository _repository;
         private readonly string _connectionString;
 
@@ -91,6 +92,9 @@ namespace NFCPaymentAPI.Services
                     RideID = rideId
                 }, conn, tx);
 
+                // reset offline trips after successful online payment
+                _repository.UpdateOfflineTripCount(card.UID, MAX_OFFLINE_TRIPS, conn, tx);
+
                 tx.Commit();
 
                 return new TransactionResponseDTO
@@ -98,7 +102,7 @@ namespace NFCPaymentAPI.Services
                     Status = "SUCCESS",
                     Message = "Payment completed successfully.",
                     UID = card.UID,
-                    OfflineTripCount = card.OfflineTripCount,
+                    OfflineTripCount = MAX_OFFLINE_TRIPS,
                     RemainingBalance = passengerWallet.Balance - fare
                 };
             }

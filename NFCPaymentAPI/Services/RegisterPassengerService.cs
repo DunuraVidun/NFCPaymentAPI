@@ -16,7 +16,7 @@ namespace NFCPaymentAPI.Services
             _mapper = mapper;
         }
 
-        public RegisterPassengerResponseDTO RegisterPassengers(RegisterPassengerRequestDTO dto)
+        public string RegisterPassengers(RegisterPassengerRequestDTO dto)
         {
             if (_repository.UsernameExists(dto.Username))
             {
@@ -38,13 +38,7 @@ namespace NFCPaymentAPI.Services
                 dto.NIC,
                 dto.CardUID);
 
-            return new RegisterPassengerResponseDTO
-            {
-                Name = dto.Name,
-                NIC = passenger.NIC,
-                CardUID = dto.CardUID,
-                WalletBalance = passenger.WalletBalance
-            };
+            return "Passenger registered successfully";
         }
     }
 }

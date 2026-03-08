@@ -21,8 +21,8 @@ namespace NFCPaymentAPI.Controllers
         {
             try
             {
-                var result = _service.RegisterPassengers(dto);
-                return Ok(result);
+                var message = _service.RegisterPassengers(dto);
+                return Ok(new { message });
             }
             catch (BusinessValidationException ex)
             {
